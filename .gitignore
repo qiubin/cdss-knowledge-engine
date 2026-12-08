@@ -66,3 +66,7 @@ drools-sidecar/dependency-reduced-pom.xml
 
 # specialty workflow runtime records
 data/workflows/
+
+# Independent application runtimes
+var/
+deploy/*.env

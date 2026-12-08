@@ -6,6 +6,8 @@ treatment plans and optional automatic activation.
 """
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import asyncio
 import hashlib
 import json
@@ -510,7 +512,9 @@ async def run_auto_pipeline(
     require_import_quality: bool = False,
 ) -> Dict[str, Any]:
     """Run the complete universal auto ingestion pipeline."""
-    root = Path(data_root) if data_root else Path(__file__).resolve().parents[2] / "data"
+    from src.domains.ownership import require_owner
+    require_owner("western")
+    root = Path(data_root) if data_root else runtime_root() / "data"
     resolver = UniversalTermResolver(
         auto_import_disease=auto_import_disease,
         candidate_repository=TerminologyCandidateRepository(

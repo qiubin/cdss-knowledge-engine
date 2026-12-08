@@ -24,6 +24,8 @@ def create_rule_engine(
     terminology=None,
 ) -> RuleEngine:
     """Build the configured engine. Drools failures fall back per its config."""
+    from src.domains.ownership import require_owner
+    require_owner(domain)
     native = InferenceEngine(
         rule_repo, kg_client, standard_repo, vocabulary,
         graph_client_factory, domain=domain, terminology=terminology,

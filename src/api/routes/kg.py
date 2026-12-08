@@ -1,6 +1,9 @@
 """Knowledge graph CRUD API."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+from src.domains.ownership import require_owner, application_domain
+
 import json
 import re
 import shutil
@@ -33,7 +36,7 @@ from src.review.quality import locate_single_page_quote
 
 router = APIRouter(prefix="/api/kg", tags=["kg"])
 
-KG_DIR = Path(__file__).parent.parent.parent.parent / "data" / "kg"
+KG_DIR = runtime_root() / "data" / "kg"
 TEMPLATE_PATH = KG_DIR.parent / "templates" / "extraction_templates.json"
 VOCAB_PATH = KG_DIR.parent / "vocab" / "concepts.json"
 DISEASE_MAPPING_PATH = KG_DIR.parent / "vocab" / "tcm_western_disease_mappings.json"
@@ -123,7 +126,7 @@ def _load_graph(
     if path.exists():
         graph = json.loads(path.read_text(encoding="utf-8"))
     else:
-        graph = {"diseases": [], "evidences": [], "disease_evidence": [], "sources": []}
+        graph = {"domain": application_domain() or "western", "diseases": [], "evidences": [], "disease_evidence": [], "sources": []}
     if isinstance(graph.get("nodes"), list):
         graph["nodes"] = {item.get("id"): item for item in graph["nodes"] if item.get("id")}
     if isinstance(graph.get("relations"), list):
@@ -133,6 +136,7 @@ def _load_graph(
             if item.get("source_node_id") and item.get("target_node_id")
         }
     graph["domain"] = _resolve_graph_domain(graph, normalize_graph_filename(filename))
+    require_owner(graph)
     graph.setdefault("schema_version", 1)
     profile = get_profile(graph.get("domain"))
     graph.setdefault("anchor_types", list(profile.graph.anchor_types))
@@ -166,6 +170,7 @@ def _save_graph(
 ):
     base = Path(kg_dir) if kg_dir is not None else KG_DIR
     path = base / normalize_graph_filename(filename)
+    require_owner(data)
     payload = dict(data)
     payload.pop("_same_name_merges", None)
     if isinstance(data.get("nodes"), dict):
@@ -846,7 +851,8 @@ async def import_graph(request: GraphImportRequest):
     if domain == TCM:
         graph["schema_version"] = max(2, int(graph.get("schema_version") or 1))
     else:
-        graph.setdefault("schema_version", 1)
+        require_owner(graph)
+    graph.setdefault("schema_version", 1)
     graph["anchor_types"] = list(profile.graph.anchor_types)
     if domain == TCM:
         graph.setdefault("syndromes", [])

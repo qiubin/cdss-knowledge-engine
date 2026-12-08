@@ -100,7 +100,7 @@ def neo4j_status():
     try:
         with _driver() as driver:
             driver.verify_connectivity()
-            with driver.session() as session:
+            with driver.session(**({"database": os.environ["NEO4J_DATABASE"]} if os.getenv("NEO4J_DATABASE") else {})) as session:
                 counts = session.run(
                     """
                     MATCH (n:KGNode)
@@ -149,7 +149,7 @@ def _sync_graph_to_neo4j(graph_filename: str) -> Dict[str, Any]:
     try:
         with _driver() as driver:
             driver.verify_connectivity()
-            with driver.session() as session:
+            with driver.session(**({"database": os.environ["NEO4J_DATABASE"]} if os.getenv("NEO4J_DATABASE") else {})) as session:
                 session.run(
                     """
                     CREATE CONSTRAINT kg_node_uid IF NOT EXISTS
@@ -270,7 +270,7 @@ def neo4j_graph(
     try:
         with _driver() as driver:
             driver.verify_connectivity()
-            with driver.session() as session:
+            with driver.session(**({"database": os.environ["NEO4J_DATABASE"]} if os.getenv("NEO4J_DATABASE") else {})) as session:
                 stored_record = session.run(
                     "MATCH (n:KGNode {graph_filename: $filename}) RETURN count(n) AS count",
                     filename=filename,
@@ -284,7 +284,7 @@ def neo4j_graph(
 
         with _driver() as driver:
             driver.verify_connectivity()
-            with driver.session() as session:
+            with driver.session(**({"database": os.environ["NEO4J_DATABASE"]} if os.getenv("NEO4J_DATABASE") else {})) as session:
                 all_record = session.run(
                     """
                     MATCH (n:KGNode {graph_filename: $filename})

@@ -1,6 +1,8 @@
 """Concept vocabulary and shared entity dictionary APIs."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 import re
 from pathlib import Path
@@ -40,7 +42,7 @@ from src.vocab.repository import ConceptVocabularyRepository
 router = APIRouter(prefix="/api/vocab", tags=["concept-vocabulary"])
 vocabulary = ConceptVocabularyRepository()
 
-ROOT = Path(__file__).parent.parent.parent.parent
+ROOT = runtime_root()
 ENTITY_VOCAB_DIR = ROOT / "data" / "vocab" / "entities"
 TEMPLATES_PATH = ROOT / "data" / "templates" / "extraction_templates.json"
 

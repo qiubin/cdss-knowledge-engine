@@ -48,20 +48,13 @@ def _relation_key(relation: Dict[str, Any]) -> Tuple[str, str, str]:
 
 # 按病分组视图中，目标端为这些类型时展开其出边作为嵌套小节（仅一层）。
 CONTAINER_NODE_TYPES: Tuple[str, ...] = ("treatment_plan", "care_pathway", "order_set", "lab", "exam")
-SYNDROME_MEMBERSHIP_ROLES = {
-    "DISEASE_HAS_MAIN_SYNDROME": "主证",
-    "DISEASE_HAS_SECONDARY_SYNDROME": "次证",
-    "DISEASE_HAS_SYNDROME": "证候",
-}
+# Legacy exports remain available while clinical behavior belongs to its domain.
+from src.domains.tcm.review_policy import SYNDROME_MEMBERSHIP_ROLES
+from src.domains.validation import review_policy
 
 
-def _approves_endpoints(graph: Dict[str, Any], key: Tuple[str, str, str]) -> bool:
-    return (
-        graph.get("domain") == "tcm"
-        and key[1] in SYNDROME_MEMBERSHIP_ROLES
-        and (graph["nodes"].get(key[0]) or {}).get("node_type") == "disease"
-        and (graph["nodes"].get(key[2]) or {}).get("node_type") == "syndrome"
-    )
+def _approves_endpoints(graph, key):
+    return review_policy(graph.get('domain')).approves_endpoints(graph, key)
 
 
 def _relation_id(key: Tuple[str, str, str]) -> str:
@@ -952,10 +945,7 @@ class ReviewService:
             raise ReviewError("实体名称不能为空", 422)
         if len(cleaned) > 200:
             raise ReviewError("实体名称不能超过 200 个字符", 422)
-        if dictionary_type(node.get("node_type", ""), graph.get("domain", "")) == "tcm_disease":
-            canonical = EntityVocabularyRepository("tcm_disease").find(str(node.get("code") or ""))
-            if canonical and cleaned != canonical.name:
-                raise ReviewError("中医疾病名称请在中医疾病词典统一维护", 422)
+        review_policy(graph.get('domain')).validate_node_name(graph, node, cleaned)
         previous_name = str(node.get("name") or "")
         if cleaned == previous_name:
             raise ReviewError("实体名称没有变化", 422)

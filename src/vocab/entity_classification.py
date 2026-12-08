@@ -7,12 +7,14 @@ classification for the entity browser.
 """
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Set, Tuple
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = runtime_root()
 KG_DIR = ROOT / "data" / "kg"
 
 # Coarse mapping from ICD-10 chapters to a default specialty. This is only a

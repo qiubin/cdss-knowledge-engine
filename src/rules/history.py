@@ -6,12 +6,14 @@ the review audit log; this file tracks *content* for restore.
 """
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = runtime_root()
 HISTORY_DIR = ROOT / "data" / "rules" / "history"
 
 

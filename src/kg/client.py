@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from src.domains.ownership import require_owner
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -91,6 +92,7 @@ class JsonGraphClient(KnowledgeGraphClient):
         self._data: Dict[str, Any] = json.loads(
             Path(graph_path).read_text(encoding="utf-8")
         )
+        require_owner(self._data)
         self._evidence_index: Dict[str, DiagnosticEvidence] = {}
         for ev_data in self._data.get("evidences", []):
             ev = DiagnosticEvidence(ev_data)

@@ -1,6 +1,8 @@
 """Content fingerprint and review metadata for graph import."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import hashlib
 import json
 import re
@@ -10,7 +12,7 @@ from typing import Any, Dict, List, Optional, Set
 
 _DOC_RE = re.compile(r"^(DOC-[A-Za-z0-9]+)")
 
-HISTORY_DIR = Path(__file__).resolve().parents[2] / "data" / "review" / "entity_history"
+HISTORY_DIR = runtime_root() / "data" / "review" / "entity_history"
 
 
 def derive_doc_ids(source_refs) -> List[str]:

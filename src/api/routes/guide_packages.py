@@ -1,6 +1,8 @@
 """Guideline knowledge package generation and review workflow."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 import re
 import uuid
@@ -27,7 +29,7 @@ from .rules import RuleImportRequest, check_rule_sync, import_rules
 
 router = APIRouter(prefix="/api/guide-packages", tags=["guide-packages"])
 
-ROOT = Path(__file__).parent.parent.parent.parent
+ROOT = runtime_root()
 PACKAGE_DIR = ROOT / "data" / "guide_packages"
 STANDARDS_DIR = ROOT / "data" / "standards"
 TEMPLATE_PATH = ROOT / "data" / "templates" / "extraction_templates.json"

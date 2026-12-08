@@ -1,6 +1,8 @@
 """Reusable disease-name discovery for any guideline template."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import hashlib
 import json
 import re
@@ -102,7 +104,7 @@ def _load_shared_entity_vocab(entity_type: str) -> List[Dict[str, Any]]:
     if entity_type in _SHARED_VOCAB_CACHE:
         return _SHARED_VOCAB_CACHE[entity_type]
     path = (
-        Path(__file__).resolve().parents[2]
+        runtime_root()
         / "data" / "vocab" / "entities" / f"{entity_type}.json"
     )
     try:
@@ -133,7 +135,7 @@ def _load_disease_vocab() -> List[Dict[str, Any]]:
     if _DISEASE_VOCAB is not None:
         return _DISEASE_VOCAB
     shared_path = (
-        Path(__file__).resolve().parents[2]
+        runtime_root()
         / "data" / "vocab" / "entities" / "disease.json"
     )
     payload: List[Dict[str, Any]] = []
@@ -149,7 +151,7 @@ def _load_disease_vocab() -> List[Dict[str, Any]]:
         except (OSError, json.JSONDecodeError):
             payload = []
     if not payload:
-        legacy_path = Path(__file__).resolve().parents[2] / "data" / "vocab" / "diseases.json"
+        legacy_path = runtime_root() / "data" / "vocab" / "diseases.json"
         try:
             raw = json.loads(legacy_path.read_text(encoding="utf-8"))
             payload = [item for item in raw if item.get("code") and item.get("name")]

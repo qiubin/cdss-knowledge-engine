@@ -1,6 +1,8 @@
 """Lab interpretation standard CRUD API."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -10,7 +12,7 @@ from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/standards", tags=["standards"])
 
-STANDARDS_DIR = Path(__file__).parent.parent.parent.parent / "data" / "standards"
+STANDARDS_DIR = runtime_root() / "data" / "standards"
 
 
 def _standard_sort_key(item: Dict) -> tuple:

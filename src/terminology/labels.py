@@ -8,12 +8,14 @@ self-explanatory.  The labels written into generated artifacts use the
 """
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-ROOT = Path(__file__).parent.parent.parent
+ROOT = runtime_root()
 ENTITY_VOCAB_DIR = ROOT / "data" / "vocab" / "entities"
 CONCEPT_PATH = ROOT / "data" / "vocab" / "concepts.json"
 

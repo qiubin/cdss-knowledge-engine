@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import sys
+import tempfile
+import shutil
+from unittest.mock import patch
 import unittest
 from pathlib import Path
 
@@ -16,12 +19,25 @@ from src.models.patient import PatientSnapshot
 
 class DemoCasesTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        # API regressions use synthetic fixture knowledge, never mutable live rules.
+        self.runtime = tempfile.TemporaryDirectory()
+        root = Path(self.runtime.name)
+        data = root / 'data'
+        data.mkdir()
+        for name in ['vocab', 'standards', 'patients']:
+            shutil.copytree(project_root / 'data' / name, data / name)
+        for name in ['kg', 'rules']:
+            shutil.copytree(project_root / 'tests' / 'fixtures' / 'demo' / name, data / name)
+        self.root_patch = patch('src.api.routes.inference.ROOT', root)
+        self.root_patch.start()
         self.client = httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://testserver"
         )
 
     async def asyncTearDown(self):
         await self.client.aclose()
+        self.root_patch.stop()
+        self.runtime.cleanup()
 
     async def test_cases_include_stemi_and_fulminant_myocarditis(self):
         response = await self.client.get("/api/inference/demo-patients?domain=western")

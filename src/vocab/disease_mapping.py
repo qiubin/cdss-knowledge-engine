@@ -1,13 +1,15 @@
 """Independent, reviewed TCM-to-western disease mapping master data."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 
 DEFAULT_MAPPING_PATH = (
-    Path(__file__).resolve().parents[2] / "data" / "vocab" / "tcm_western_disease_mappings.json"
+    runtime_root() / "data" / "vocab" / "tcm_western_disease_mappings.json"
 )
 ALLOWED_MAPPING_TYPES = {"equivalent", "broader", "narrower", "related", "contextual"}
 

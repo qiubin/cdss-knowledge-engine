@@ -1,6 +1,8 @@
 """PDF upload, parsing, and clinical entity extraction."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 import logging
 import re
@@ -26,7 +28,7 @@ router = APIRouter(prefix="/api/pdf", tags=["pdf"])
 
 logger = logging.getLogger("uvicorn.error")
 
-UPLOAD_DIR = Path(__file__).parent.parent.parent.parent / "data" / "uploads"
+UPLOAD_DIR = runtime_root() / "data" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 # Append-only import history: one record per upload attempt (success or
 # failure).  New documents always get a fresh DOC id, so records never

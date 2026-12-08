@@ -1,12 +1,14 @@
 """Append-only review audit log."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-AUDIT_PATH = Path(__file__).resolve().parents[2] / "data" / "review" / "review_log.jsonl"
+AUDIT_PATH = runtime_root() / "data" / "review" / "review_log.jsonl"
 
 
 def _now() -> str:

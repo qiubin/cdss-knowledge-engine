@@ -1,4 +1,6 @@
 """Specialty workflow APIs; local workflow sandbox, no external order dispatch."""
+
+from src.runtime import runtime_root
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal, Optional
@@ -16,7 +18,7 @@ from src.cardiomyopathy.models import ScenarioContract, RiskModel, FollowUpTask,
 from src.cardiomyopathy.service import WorkflowStore, assess_contract, assess_risk, utc
 
 router = APIRouter(prefix='/api/cardiomyopathy', tags=['cardiomyopathy'])
-store = WorkflowStore(os.environ.get('CDSS_WORKFLOW_DB') or Path(__file__).resolve().parents[3] / 'data/workflows/cardiomyopathy.sqlite3')
+store = WorkflowStore(os.environ.get('CDSS_WORKFLOW_DB') or runtime_root() / 'data/workflows/cardiomyopathy.sqlite3')
 
 
 class ContractRequest(BaseModel):
@@ -121,7 +123,7 @@ def recommend(request: RecommendationRequest, actor: str = Query(..., min_length
     from src.rules.repository import JsonRuleRepository
     from src.review.service import ReviewService
     from src.cardiomyopathy.service import expand_order_sets
-    root = Path(__file__).resolve().parents[3]
+    root = runtime_root()
     rules = {rule.rule_id: rule for rule in JsonRuleRepository(str(root / 'data/rules')).list_all()}
     blocked = set()
     for conclusion in result['conclusions']:

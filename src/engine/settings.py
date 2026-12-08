@@ -5,11 +5,13 @@ This keeps current behaviour identical when the dual-engine feature is off.
 """
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = runtime_root()
 SETTINGS_PATH = ROOT / "data" / "engine.json"
 
 ENGINES = ("native", "drools")

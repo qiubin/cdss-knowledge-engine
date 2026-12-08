@@ -1,6 +1,9 @@
 """Async import jobs: start/pause/resume/stop over guide ingestion."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+from src.domains.ownership import application_domain, require_owner
+
 import re
 import uuid
 from pathlib import Path
@@ -19,7 +22,7 @@ from .pdf import extraction_templates
 
 router = APIRouter(prefix="/api/import", tags=["import-jobs"])
 
-UPLOAD_DIR_PDF = Path(__file__).resolve().parents[3] / "data" / "uploads"
+UPLOAD_DIR_PDF = runtime_root() / "data" / "uploads"
 _VALID_MODES = {"template-local", "template-llm", "auto"}
 
 
@@ -107,99 +110,18 @@ def _persist_auto_document(doc_id, doc_title, parsed, file_path, result,
     _doc_store[doc_id] = record
 
 
-async def _run_tcm_template_job(controller, *, parsed, file_path, doc_id, doc_title,
-                                graph_filename: str, template) -> Dict[str, Any]:
-    """中医指南作业体：中医专用模板抽取 → 知识包生成与入库。
-
-    辨病辨证结果与西医图谱分开维护；relation 门禁为 0 时中止入库但保留审核区数据。
-    """
-    template = template or extraction_templates.get("TCM_GUIDELINE_V3")
-    # 与西医一致：跟随模板时解析到模板绑定图（KG-TCM_GUIDELINE_V3.json），
-    # 多份中医指南合并进同一份图谱；不再按 doc_id 每次新建独立图谱。
-    graph_name = resolve_upload_graph_filename(template, graph_filename or "")
-    result = await _run_template_job(
-        controller, file_path=file_path, doc_id=doc_id, doc_title=doc_title,
-        mode="template-llm", template_id=template.template_id,
-        graph_name=graph_name,
-    )
-    coverage = result.get("coverage") or {}
-    if coverage.get("complete") is False:
-        raise ValueError(
-            "中医指南解析覆盖不完整，已停止自动入库："
-            f"片段共 {coverage.get('total', 0)} 个，模型响应 {coverage.get('processed', 0)} 个，"
-            f"失败 {coverage.get('failed', 0)} 个，未安排 {coverage.get('not_scheduled', 0)} 个。"
-            "解析结果已保留，请稍后重试失败片段"
-        )
-    if not result.get("relation_count"):
-        raise ValueError(
-            "中医专用模板未生成任何关系，已停止自动入库；解析结果已保留在审核区，"
-            "可人工补全实体关系后手动生成知识包，或检查抽取告警后重试"
-        )
-    from .guide_packages import (
-        GuidePackageGenerateRequest, GuidePackageImportRequest,
-        generate_package, import_package,
-    )
-    from .kg import KG_DIR
-    graph_mode = "existing" if (KG_DIR / graph_name).exists() else "new"
-    generated = await generate_package(GuidePackageGenerateRequest(
-        doc_id=doc_id, domain="tcm", template_id=template.template_id,
-        graph_target={"mode": graph_mode, "filename": graph_name},
-    ))
-    package_id = generated["package"]["package_id"]
-    imported = await import_package(package_id, GuidePackageImportRequest())
-    result.update(
-        domain="tcm",
-        template_id=template.template_id,
-        package_id=package_id,
-        graph_result=imported["graph"],
-        domain_detection={"domain": "tcm", "source": "panel_selection"},
-    )
-    return result
+async def _run_tcm_template_job(controller, **kwargs):
+    from types import SimpleNamespace
+    from src.domains.tcm.ingestion import _run_tcm_template_job as run
+    services = SimpleNamespace(extraction_templates=extraction_templates, resolve_upload_graph_filename=resolve_upload_graph_filename, _run_template_job=_run_template_job)
+    return await run(controller, services=services, **kwargs)
 
 
-async def _run_western_statement_job(controller, *, parsed, file_path, doc_id, doc_title,
-                                     graph_filename: str, template, auto_activate: bool,
-                                     guard_tcm: bool = False) -> Dict[str, Any]:
-    """西医指南作业体：两阶段临床陈述流水线（陈述 → 图谱/规则/开放术语）。
-
-    单轮模板抽取无法达到同等结构化质量——曾导致整本指南只产出个别疾病、
-    无实体无关系，因此西医导入统一走本流水线。仅在 auto 兜底（用户未显式
-    选择领域/模板）时做 TCM 内容守卫，防止把中医指南误送西医链路白耗 LLM；
-    显式选择西医链路则完全不做领域识别，按用户选择执行。
-    """
-    from .pdf import _persist_doc, _now
-    if guard_tcm:
-        detected = detect_guideline_domain(parsed["chunks"], doc_title, "auto")
-        if detected["domain"] == "tcm" and not detected["requires_confirmation"]:
-            raise ValueError(
-                "检测到中医指南，但这是西医指南导入链路；"
-                "请改用「中医指南导入」面板并选择中医模板后重试"
-            )
-    graph_name = (
-        resolve_upload_graph_filename(template, graph_filename or "")
-        if template else (graph_filename or "")
-    )
-    _persist_doc({"doc_id": doc_id, "doc_title": doc_title, "parsed": parsed,
-                  "file_path": str(file_path), "uploaded_at": _now()})
-    result = await run_auto_pipeline(
-        parsed["chunks"], doc_id, doc_title,
-        ExtractionConfigRepository().load(),
-        graph_filename=graph_name,
-        auto_activate=auto_activate,
-        controller=controller,
-        require_import_quality=True,
-    )
-    _persist_auto_document(
-        doc_id, doc_title, parsed, file_path, result,
-        template_id=template.template_id if template else "",
-        template_name=template.name if template else "",
-    )
-    result.update(
-        domain="western",
-        template_id=template.template_id if template else AUTO_TEMPLATE_ID,
-        domain_detection={"domain": "western", "source": "panel_selection"},
-    )
-    return result
+async def _run_western_statement_job(controller, **kwargs):
+    from types import SimpleNamespace
+    from src.domains.western.ingestion import _run_western_statement_job as run
+    services = SimpleNamespace(detect_guideline_domain=detect_guideline_domain, resolve_upload_graph_filename=resolve_upload_graph_filename, run_auto_pipeline=run_auto_pipeline, ExtractionConfigRepository=ExtractionConfigRepository, _persist_auto_document=_persist_auto_document, AUTO_TEMPLATE_ID=AUTO_TEMPLATE_ID)
+    return await run(controller, services=services, **kwargs)
 
 
 async def _run_auto_job(
@@ -217,7 +139,8 @@ async def _run_auto_job(
     if domain != "auto" and template is not None and domain != str(template.domain or "western"):
         raise ValueError("所选指南领域与抽取模板领域不一致")
     template_domain = str(template.domain or "western") if template else (
-        domain if domain in {"western", "tcm"} else "western")
+        domain if domain in {"western", "tcm"} else application_domain() or "western")
+    require_owner(template_domain)
     if template_domain == "tcm":
         return await _run_tcm_template_job(
             controller, parsed=parsed, file_path=file_path, doc_id=doc_id,
@@ -241,6 +164,9 @@ async def create_import_job(
     domain: str = Form("auto"),
     retry_doc_id: str = Form(""),
 ):
+    if application_domain():
+        domain = application_domain() if domain == "auto" else domain
+        require_owner(domain)
     if not file.filename:
         raise HTTPException(400, "缺少文件名")
     upload_suffix = Path(file.filename).suffix.lower()

@@ -1,7 +1,6 @@
 """Inference engine - evaluates rules against patient data."""
 from __future__ import annotations
 
-import copy
 import json
 import logging
 from datetime import datetime, timezone
@@ -74,6 +73,12 @@ class InferenceEngine:
         self.vocabulary = vocabulary
         self.graph_client_factory = graph_client_factory
         self.domain = normalize_domain(domain)
+        if self.domain == 'tcm':
+            from src.domains.tcm.inference_policy import TcmInferencePolicy
+            self.policy = TcmInferencePolicy()
+        else:
+            from src.domains.western.inference_policy import WesternInferencePolicy
+            self.policy = WesternInferencePolicy()
         self.terminology = terminology or Terminology(vocabulary)
         self._current_kg = kg_client
         self._current_facts: Dict[str, Dict[str, Conclusion]] = {}
@@ -150,15 +155,8 @@ class InferenceEngine:
         matcher = matcher or self._native_match_stage
         profile = get_profile(self.domain)
         all_rules = list(self.rule_repo.list_all())
-        from src.domains.western.recommendations import get_recommendation, assess, resolve_conflicts
-        structured_rules = [r for r in all_rules if self.domain == "western" and r.domain == "western"
-            and get_recommendation(r) and r.status in ({"active", "draft", "testing"} if include_draft_rules else {"active"})
-            and (not department or not r.department or r.department == department)]
-        legacy_chapter_rules = [r for r in all_rules if self.domain == "western" and r.domain == "western"
-            and r.rule_type == "treatment" and r not in structured_rules
-            and r.status in ({"active", "draft", "testing"} if include_draft_rules else {"active"})
-            and str(r.conclusion.message).startswith(("指南同章节推荐", "指南同章节医嘱组"))]
-        all_rules = [r for r in all_rules if r not in structured_rules and r not in legacy_chapter_rules]
+        all_rules, structured_rules, legacy_chapter_rules = self.policy.select_rules(
+            self, all_rules, department, include_draft_rules)
 
         explicit_types = {
             rule_type
@@ -274,50 +272,9 @@ class InferenceEngine:
             conclusions.extend(stage_conclusions)
             self._materialize_facts(facts, stage_conclusions)
 
-        relevant_codes = {c.disease_code for c in conclusions if c.rule_type == "diagnosis" and c.clinical_intent in {"suspected_diagnosis", "diagnosis_confirmation"}}
-        relevant_codes.update(d.code for d in patient.diagnoses if d.clinical_status == "active" and d.certainty in {"suspected", "confirmed"})
-        for rule in structured_rules:
-            if get_recommendation(rule).get("diagnosis_stage") != "independent" and rule.disease_code not in relevant_codes:
-                continue
-            self._current_kg = self.graph_client_factory(rule.graph_filename or profile.graph.legacy_graph_filename) if self.graph_client_factory else self.kg
-            try:
-                self.recommendation_assessments.append(assess(self, rule, patient, conclusions))
-            except Exception as error:
-                self.recommendation_assessments.append({"rule_id":rule.rule_id, "name":rule.name,
-                    "status":"needs_review", "reasons":["推荐条件无法执行：" + str(error)], "actions":[]})
-            finally:
-                self._current_kg = self.kg
-        resolve_conflicts(self.recommendation_assessments)
+        self.policy.assess(self, patient, conclusions, structured_rules, profile)
         conclusions.sort(key=lambda c: (-c.priority, c.rule_type))
-        # Materialize conditional prescription recommendations only after all
-        # diagnostic facts are available; these are proposals, never orders.
-        for item in conclusions:
-            if item.rule_type != "tcm_prescription":
-                continue
-            for modification in item.modification_rules:
-                matched, _ = self._evaluate_condition(RuleCondition(**modification["condition"]), patient)
-                if matched is not True:
-                    continue
-                target = modification["target_code"]
-                action = modification["action"]
-                present = any(herb.get("code") == target for herb in item.herbs)
-                if action in {"remove", "replace", "adjust_dose"} and not present:
-                    continue
-                if action != "add":
-                    item.herbs = [herb for herb in item.herbs if herb.get("code") != target]
-                component = modification.get("component")
-                if component and not any(herb.get("code") == component.get("code") for herb in item.herbs):
-                    item.herbs.append(copy.deepcopy(component))
-        blocked = {code for item in conclusions if item.rule_type == "tcm_contraindication"
-                   and item.safety_level != "caution" for code in item.blocked_targets}
-        if blocked:
-            def targets(item):
-                return {code for code in [item.formula_code, item.treatment_method_code,
-                        *[h.get("code") for h in item.herbs],
-                        *[m.get("code") for m in item.treatment_items]] if code}
-            conclusions = [item for item in conclusions if item.rule_type not in {"tcm_treatment", "tcm_prescription"}
-                           or not targets(item).intersection(blocked)]
-        return conclusions
+        return self.policy.finalize(self, patient, conclusions)
 
     def evaluate_tcm_pattern_candidates(
         self,

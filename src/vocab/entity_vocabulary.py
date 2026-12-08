@@ -8,6 +8,8 @@ separation the concept vocabulary (concepts.json) already provides.
 """
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 import re
 from pathlib import Path
@@ -18,7 +20,7 @@ from fastapi import HTTPException
 from ..domains import normalize_domain
 from src.extraction.models import ExtractionTemplate, TemplateEntityEntry, TemplateEntityType
 
-ROOT = Path(__file__).parent.parent.parent
+ROOT = runtime_root()
 ENTITY_VOCAB_DIR = ROOT / "data" / "vocab" / "entities"
 KG_DIR = ROOT / "data" / "kg"
 TCM_DISEASE_DICTIONARY = "tcm_disease"

@@ -1,6 +1,9 @@
 """Inference testing API."""
 from __future__ import annotations
 
+import os
+from src.runtime import runtime_root
+
 import json
 
 from pathlib import Path
@@ -21,7 +24,7 @@ from .kg import normalize_graph_filename
 
 router = APIRouter(prefix="/api/inference", tags=["inference"])
 
-ROOT = Path(__file__).parent.parent.parent.parent
+ROOT = runtime_root()
 
 
 class InferenceRequest(BaseModel):
@@ -111,7 +114,7 @@ async def run_inference(request: InferenceRequest):
         patient = PatientSnapshot(**request.patient)
     except Exception as e:
         raise HTTPException(422, f"患者数据格式错误: {str(e)}")
-    return _inference_result(patient, request.domain or "western", request.department, test_mode=request.test_mode)
+    return _inference_result(patient, request.domain or os.environ.get("CDSS_APP_DOMAIN", "western"), request.department, test_mode=request.test_mode)
 
 
 def _inference_result(

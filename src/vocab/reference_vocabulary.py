@@ -7,6 +7,8 @@ explicit import.
 """
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import csv
 import io
 import json
@@ -15,7 +17,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-ROOT = Path(__file__).parent.parent.parent
+ROOT = runtime_root()
 REFERENCE_VOCAB_DIR = ROOT / "data" / "vocab" / "reference"
 REFERENCE_BUNDLE_PATH = REFERENCE_VOCAB_DIR / "icd10_bundles.json"
 ICD10_CODE_PATTERN = re.compile(r"^[A-Z][0-9]{2}(\.[0-9A-Z]{1,7})?$")

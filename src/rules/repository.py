@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import json
+from src.domains.ownership import require_owner
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from ..models.rule import Rule
+from src.domains.contracts import parse_rule
 
 
 class RuleRepository(ABC):
@@ -66,10 +68,12 @@ class JsonRuleRepository(RuleRepository):
             items = json.loads(f.read_text(encoding="utf-8"))
             if isinstance(items, list):
                 for item in items:
-                    rule = Rule(**item)
+                    require_owner(item)
+                    rule = parse_rule(item)
                     self._rules[rule.rule_id] = rule
             elif isinstance(items, dict):
-                rule = Rule(**items)
+                require_owner(items)
+                rule = parse_rule(items)
                 self._rules[rule.rule_id] = rule
 
     def get_active_rules(self, department: Optional[str] = None) -> List[Rule]:
@@ -98,6 +102,7 @@ class JsonRuleRepository(RuleRepository):
         return self._rules.get(rule_id)
 
     def save_rule(self, rule: Rule) -> None:
+        require_owner(rule.model_dump())
         self._rules[rule.rule_id] = rule
 
     def list_all(self) -> List[Rule]:

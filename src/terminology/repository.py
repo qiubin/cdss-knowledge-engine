@@ -5,6 +5,8 @@ during extraction are written here first, and only become active after review.
 """
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -14,7 +16,7 @@ from typing import Any, Dict, Iterable, List, Optional
 from fastapi import HTTPException
 
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = runtime_root()
 TERMINOLOGY_DIR = ROOT / "data" / "terminology"
 CANDIDATE_PATH = TERMINOLOGY_DIR / "candidates.json"
 MAPPING_PATH = TERMINOLOGY_DIR / "hospital_mappings.json"

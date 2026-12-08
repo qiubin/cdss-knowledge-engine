@@ -1,6 +1,9 @@
 """JSON storage for extraction templates and provider configuration."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+from src.domains.ownership import validate_resources, require_owner
+
 import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -9,7 +12,7 @@ from fastapi import HTTPException
 
 from .models import ExtractionTemplate
 
-DATA_DIR = Path(__file__).parent.parent.parent / "data"
+DATA_DIR = runtime_root() / "data"
 TEMPLATES_PATH = DATA_DIR / "templates" / "extraction_templates.json"
 CONFIG_PATH = DATA_DIR / "extraction" / "config.json"
 
@@ -47,9 +50,12 @@ class ExtractionTemplateRepository:
         if not self.path.exists():
             return []
         data = json.loads(self.path.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
+        items = data if isinstance(data, list) else []
+        validate_resources(items)
+        return items
 
     def _write(self, items: List[Dict[str, Any]]) -> None:
+        validate_resources(items)
         self.path.write_text(
             json.dumps(items, ensure_ascii=False, indent=2),
             encoding="utf-8",

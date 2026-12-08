@@ -9,6 +9,8 @@ rewritten — graph changes go through the review workflow.
 """
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,7 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ..terminology.labels import TerminologyLabels, default_labels
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = runtime_root()
 RULES_PATH = ROOT / "data" / "rules" / "managed_rules.json"
 KG_DIR = ROOT / "data" / "kg"
 

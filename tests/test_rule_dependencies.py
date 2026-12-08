@@ -71,7 +71,12 @@ def tcm_graph():
             {"id": "ENTITY:syndrome:SYN_QI_YIN_XU", "node_type": "syndrome", "code": "SYN_QI_YIN_XU", "name": "气阴两虚证", "review_status": "active"},
             {"id": "ENTITY:symptom:SYM_FATIGUE", "node_type": "symptom", "code": "SYM_FATIGUE", "name": "乏力", "review_status": "active"},
         ],
-        "relations": [],
+        "relations": [{
+            "source_node_id": "ENTITY:syndrome:SYN_QI_YIN_XU",
+            "relation_code": "SYNDROME_HAS_SYMPTOM",
+            "target_node_id": "ENTITY:symptom:SYM_FATIGUE",
+            "review_status": "active",
+        }],
         "diseases": [],
     }
 

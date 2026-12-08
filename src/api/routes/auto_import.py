@@ -1,6 +1,8 @@
 """One-click universal guideline import: PDF → graph + rules + treatment plans."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 import re
 import uuid
@@ -15,7 +17,7 @@ from .pdf import UPLOAD_DIR, _doc_store, _now, _persist_doc, parse_document
 
 router = APIRouter(prefix="/api/auto", tags=["auto-import"])
 
-ROOT = Path(__file__).parent.parent.parent.parent
+ROOT = runtime_root()
 config_repo = ExtractionConfigRepository()
 
 

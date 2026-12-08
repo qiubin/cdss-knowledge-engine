@@ -7,6 +7,8 @@ page can replay it immediately.
 """
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -16,7 +18,7 @@ from src.kg.schema import ConceptVocabulary
 from src.standards.repository import JsonStandardRepository
 from src.terminology.labels import default_labels
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = runtime_root()
 PATIENTS_DIR = ROOT / "data" / "patients"
 CASES_PATH = PATIENTS_DIR / "cases.json"
 

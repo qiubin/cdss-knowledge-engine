@@ -1,6 +1,8 @@
 """Managed storage and reference tracking for clinical concept vocabulary."""
 from __future__ import annotations
 
+from src.runtime import runtime_root
+
 import json
 from pathlib import Path
 from typing import Any, Dict, List
@@ -11,7 +13,7 @@ from pydantic import ValidationError
 from src.engine.evaluators.factory import EvaluatorFactory
 from src.kg.schema import ConceptDefinition
 
-ROOT = Path(__file__).parent.parent.parent
+ROOT = runtime_root()
 CONCEPTS_PATH = ROOT / "data" / "vocab" / "concepts.json"
 
 
